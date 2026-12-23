@@ -1,0 +1,8 @@
+{
+  "split": "Train dates before 2025-10-01; holdout dates 2025-10-01 through 2025-10-31",
+  "training_rows": 43147,
+  "holdout_rows": 4853,
+  "mae": 108.8636820985388,
+  "rmse": 647.0170175746715,
+  "r2": 0.8208287191219582
+}

@@ -1,40 +1,64 @@
-# Freight Rate Prediction
+# Freight Rate Prediction – Machine Learning Engineer Assessment
 
-## Project Overview
+Mariya Jiji  
+Computer Science and Design  
+Federal Institute of Science and Technology (FISAT)
 
-This project focuses on predicting freight rates for transportation loads using machine learning. The objective is to estimate the posted freight rate based on load details such as pickup and delivery locations, distance, equipment type, weight, date, and market-related information.
+## 1. Project Overview
 
-A CatBoost Regression model was developed to learn patterns from historical freight data and generate predictions for unseen loads.
+This project focuses on predicting freight rates using historical shipment data. The objective is to explore and preprocess the available data, develop and evaluate a machine learning model, and generate predictions for the provided validation dataset.
 
-## Dataset
+The solution uses CatBoost Regression to predict freight rates based on shipment, route, distance, equipment, weight, date, and market-related features.
 
-The project uses the following datasets:
+## 2. Dataset
 
-- `train_test.csv` – Historical labelled data used for model training and validation.
-- `validation.csv` – Unlabelled data for which freight rates need to be predicted.
-- `validation_predictions_template.csv` – Template containing the required load IDs and prediction column.
-- `december_chart_inputs.csv` – December load information used to generate daily freight rate predictions.
+The project uses the following files:
 
-**Target variable:** `posted_rate`
+- `data/train_test.csv` – Labelled development dataset containing 48,000 records.
+- `data/validation.csv` – Unlabelled validation dataset containing 12,000 records.
+- `data/validation_predictions_template.csv` – Template for the final predictions.
+- `data/december_chart_inputs.csv` – Fixed December input data used to generate the required prediction chart.
 
-## Methodology
+## 3. Data Exploration and Quality Checks
 
-### 1. Data Preprocessing and Feature Engineering
+The datasets were examined for missing values, duplicate records, invalid dates, negative weights, and invalid distances.
 
-The following steps were performed:
+Key findings:
 
-- Handled missing numerical values using CatBoost's native missing-value support.
-- Extracted month, day, day of the week, day of the year, and weekend information from dates.
-- Created a combined pickup and delivery route feature.
-- Calculated coordinate differences between pickup and delivery locations.
-- Created additional features such as weight per mile and logarithmic distance.
-- Used pickup, delivery, equipment, and route as categorical features.
+- No exact duplicate rows were found.
+- The training dataset contained 300 missing weight values and 374 missing market index values.
+- It contained 292 negative weight values.
+- The validation dataset contained 165 missing weight values, 249 missing market index values, and 145 negative weight values.
+- No invalid dates or non-positive distances were found.
 
-### 2. Model Development
+**Data handling:**
 
-**Algorithm:** CatBoost Regressor
+- Missing numerical values were retained as NaN and handled using CatBoost's native missing-value support.
+- Negative weights were flagged as anomalous and retained unchanged rather than converted to positive values.
+- Distance, date, and other relevant features were checked and processed during feature engineering.
 
-Model configuration:
+The data-quality findings are also saved in `data_quality_audit.csv`.
+
+## 4. Feature Engineering
+
+The following features were created to improve the model's ability to capture shipment and route-related patterns:
+
+- Date-based features: month, day, day of the week, day of the year, and weekend indicator.
+- Route feature combining pickup and delivery locations.
+- Latitude and longitude differences between pickup and delivery locations.
+- Absolute coordinate differences.
+- Weight per mile.
+- Log-transformed distance.
+
+Categorical features such as pickup, delivery, equipment, and route were handled using CatBoost's categorical feature support.
+
+## 5. Model Selection
+
+CatBoost Regressor was selected because it is suitable for structured datasets containing both numerical and categorical features. It also supports missing numerical values natively.
+
+The model was trained using the Mean Absolute Error (MAE) loss function.
+
+**Model configuration:**
 
 - Iterations: 180
 - Depth: 6
@@ -43,40 +67,94 @@ Model configuration:
 - L2 regularization: 8
 - Random seed: 42
 
-### 3. Validation Strategy
+## 6. Training and Validation Approach
 
-A chronological validation strategy was used:
+A chronological split was used to evaluate the model, allowing the evaluation to reflect prediction on later dates.
 
-- Training data: January to September 2025.
-- Validation data: October 2025.
+- Training period: January 1 to September 30, 2025.
+- Holdout period: October 1 to October 31, 2025.
+- Training records: 43,147.
+- Holdout records: 4,853.
 
-This approach evaluates the model on later dates than those used for training.
-
-### 4. Validation Results
-
-The model achieved the following results on the October 2025 holdout dataset:
+### Holdout Evaluation Results
 
 | Metric | Result |
 |---|---:|
-| Mean Absolute Error (MAE) | $108.86 |
-| Root Mean Squared Error (RMSE) | $647.02 |
+| MAE | 108.86 |
+| RMSE | 647.02 |
 | R² Score | 0.8208 |
 
-The model was subsequently trained on the complete labelled dataset to generate the final validation and December predictions.
+After evaluation, the final model was trained again using all 48,000 labelled records and used to generate predictions for the validation dataset.
 
-## December Predictions
+The evaluation metrics are saved in `holdout_metrics.json`.
 
-The trained model was used to predict daily freight rates for December 2025.
+## 7. Prediction Outputs
 
-The predictions are saved in:
+The solution generates:
 
-`data/december_chart_inputs.csv`
+- `validation_predictions.csv` – Final predictions for all 12,000 validation records, containing `load_id` and `predicted_rate`.
+- `data/december_chart_inputs.csv` – December prediction inputs with generated predicted rates.
+- `scorer_results/candidate_december.png` – December prediction chart generated by the provided scoring script.
+- `data_quality_audit.csv` – Data-quality audit results.
+- `holdout_metrics.json` – Chronological holdout evaluation metrics.
 
-The December prediction visualization is available in:
+The final prediction file was checked to ensure that all 12,000 records were present, the IDs matched, and all predicted rates were positive.
 
-`candidate_december.png`
+## 8. How to Run the Project
 
-## Project Structure
+### Requirements
+
+- Python 3.10 or later
+- Dependencies listed in `requirements.txt`
+
+### Installation
+
+Clone the repository:
+
+```bash
+git clone https://github.com/Mariya-Jiji/Machine-Learning-Engineer-Assessment.git
+cd Machine-Learning-Engineer-Assessment
+```
+
+Create and activate a virtual environment (optional but recommended):
+
+```bash
+python -m venv venv
+```
+
+Windows PowerShell:
+
+```powershell
+.\venv\Scripts\Activate.ps1
+```
+
+Install dependencies:
+
+```bash
+python -m pip install -r requirements.txt
+```
+
+### Generate Predictions
+
+Run:
+
+```bash
+python train_predict.py
+```
+
+This performs data-quality checks, chronological holdout evaluation, final model training, and prediction generation.
+
+### Validate Predictions
+
+Run:
+
+```bash
+python score.py --predictions validation_predictions.csv --december-predictions data/december_chart_inputs.csv
+```
+
+The scoring script validates the final prediction files and generates the December prediction chart.
+
+## 9. Repository Structure
 
 ```text
 Machine-Learning-Engineer-Assessment/
@@ -88,65 +166,14 @@ Machine-Learning-Engineer-Assessment/
 │   └── december_chart_inputs.csv
 │
 ├── scorer_results/
-├── candidate_december.png
-├── freight_rate_assessment_report.docx
-├── requirements.txt
-├── score.py
+│   └── candidate_december.png
+│
 ├── train_predict.py
+├── score.py
+├── requirements.txt
+├── README.md
 ├── validation_predictions.csv
-└── README.md
+├── data_quality_audit.csv
+└── holdout_metrics.json
 ```
 
-## Installation and Execution
-
-### 1. Clone the repository
-
-```bash
-git clone https://github.com/Mariya-Jiji/Machine-Learning-Engineer-Assessment.git
-cd Machine-Learning-Engineer-Assessment
-```
-
-### 2. Install dependencies
-
-```bash
-python -m pip install -r requirements.txt
-```
-
-### 3. Generate predictions
-
-```bash
-python train_predict.py
-```
-
-This trains the model and generates:
-
-- `validation_predictions.csv`
-- Updated `data/december_chart_inputs.csv`
-- `candidate_december.png`
-
-### 4. Validate predictions
-
-Run the assessment-provided scorer:
-
-```bash
-python score.py --predictions validation_predictions.csv --december-predictions data/december_chart_inputs.csv
-```
-
-The official scorer successfully validated all 12,000 final validation predictions and all 31 December predictions.
-
-## Tools and Technologies
-
-- Python
-- Pandas
-- NumPy
-- CatBoost
-- Scikit-learn
-- Matplotlib
-
-## Deliverables
-
-- Model training and prediction script
-- Validation predictions CSV
-- December predictions CSV
-- December prediction visualization
-- Assessment report
